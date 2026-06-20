@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Prediction AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1><i class="fa-solid fa-heart-pulse"></i> Diabetes Predictor PRO</h1>
+            <p>Advanced Machine Learning for Early Detection</p>
+        </header>
+
+        <main class="glass-panel">
+            <form id="prediction-form">
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="Pregnancies">Pregnancies</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-baby"></i>
+                            <input type="number" id="Pregnancies" name="Pregnancies" required min="0" max="20" step="1" placeholder="e.g., 2">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="Glucose">Glucose Level</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-cubes-stacked"></i>
+                            <input type="number" id="Glucose" name="Glucose" required min="0" max="300" step="0.1" placeholder="e.g., 120">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="BloodPressure">Blood Pressure</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-droplet"></i>
+                            <input type="number" id="BloodPressure" name="BloodPressure" required min="0" max="200" step="0.1" placeholder="e.g., 70">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="SkinThickness">Skin Thickness</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <input type="number" id="SkinThickness" name="SkinThickness" required min="0" max="100" step="0.1" placeholder="e.g., 20">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="Insulin">Insulin Level</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-syringe"></i>
+                            <input type="number" id="Insulin" name="Insulin" required min="0" max="1000" step="0.1" placeholder="e.g., 85">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="BMI">BMI</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-weight-scale"></i>
+                            <input type="number" id="BMI" name="BMI" required min="0" max="100" step="0.1" placeholder="e.g., 25.5">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="DiabetesPedigreeFunction">Diabetes Pedigree</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-dna"></i>
+                            <input type="number" id="DiabetesPedigreeFunction" name="DiabetesPedigreeFunction" required min="0" max="3" step="0.001" placeholder="e.g., 0.5">
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="Age">Age</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <input type="number" id="Age" name="Age" required min="0" max="120" step="1" placeholder="e.g., 33">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submit-btn">
+                    <span>Predict Now</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+            
+            <div id="loading" class="hidden">
+                <div class="spinner"></div>
+                <p>Analyzing health metrics...</p>
+            </div>
+
+            <div id="result-box" class="result-box hidden">
+                <h3 id="result-text"></h3>
+                <div class="probability-container">
+                    <span>Risk Probability:</span>
+                    <strong id="probability-text"></strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const form = e.target;
+            const formData = new FormData(form);
+            const submitBtn = document.getElementById('submit-btn');
+            const loading = document.getElementById('loading');
+            const resultBox = document.getElementById('result-box');
+            
+            // UI State updates
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.7';
+            resultBox.classList.add('hidden');
+            resultBox.classList.remove('positive', 'negative');
+            loading.classList.remove('hidden');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                // Keep loading visible briefly for UI effect
+                setTimeout(() => {
+                    loading.classList.add('hidden');
+                    
+                    if (data.success) {
+                        resultBox.classList.remove('hidden');
+                        document.getElementById('result-text').textContent = data.prediction;
+                        document.getElementById('probability-text').textContent = data.probability;
+                        
+                        // Parse float for the progress bar
+                        const probValue = parseFloat(data.probability);
+                        const progressFill = document.getElementById('progress-bar-fill');
+                        progressFill.style.width = data.probability;
+                        
+                        if (data.is_diabetic) {
+                            resultBox.classList.add('positive');
+                            progressFill.style.background = 'linear-gradient(90deg, #ff416c 0%, #ff4b2b 100%)';
+                        } else {
+                            resultBox.classList.add('negative');
+                            progressFill.style.background = 'linear-gradient(90deg, #11998e 0%, #38ef7d 100%)';
+                        }
+                    } else {
+                        alert("Error: " + data.error);
+                    }
+                    
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = '1';
+                }, 800);
+                
+            } catch (error) {
+                console.error("Error:", error);
+                alert("An error occurred while communicating with the server.");
+                loading.classList.add('hidden');
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+            }
+        });
+    </script>
+</body>
+</html>
